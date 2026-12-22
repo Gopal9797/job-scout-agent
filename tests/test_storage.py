@@ -32,3 +32,15 @@ def test_storage_deduplicates_by_canonical_url(tmp_path: Path):
         assert store.record_job(j2, status="matched", score=88) is False
     finally:
         store.close()
+
+
+def test_mark_by_prefix_updates_status(tmp_path: Path):
+    store = JobStore(tmp_path / "jobs.db")
+    try:
+        j = JobPosting(title="QA Lead", company="Acme", url="https://jobs.lever.co/acme/9", source="t")
+        store.record_job(j, status="notified", score=80)
+        assert store.mark_by_prefix(j.job_hash[:8], "applied") == ["QA Lead @ Acme"]
+        row = store._conn.execute("SELECT status FROM jobs WHERE job_hash=?", (j.job_hash,)).fetchone()
+        assert row["status"] == "applied"
+    finally:
+        store.close()

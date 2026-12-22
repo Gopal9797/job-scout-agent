@@ -143,6 +143,8 @@ def run_once(
                         pdf_path=pdf_path,
                         attach_docx=bool(discord_cfg.get("attach_docx", True)),
                         attach_pdf=bool(discord_cfg.get("attach_pdf", True)),
+                        notes_path=notes_path,
+                        attach_notes=bool(discord_cfg.get("attach_notes", True)),
                     )
                     if sent:
                         stats["notified"] += 1
@@ -175,10 +177,26 @@ def main() -> None:
         help="Post a one-line run summary to Discord even when nothing matches",
     )
     parser.add_argument("--config", default=str(BASE_DIR / "config.yaml"), help="Path to config.yaml")
+    parser.add_argument("--mark", metavar="JOB_ID", help="Mark a job (id shown in Discord footer) and exit")
+    parser.add_argument(
+        "--status",
+        choices=["applied", "skipped", "interview", "rejected"],
+        default="applied",
+        help="Status to set with --mark (default: applied)",
+    )
     args = parser.parse_args()
 
     load_dotenv(BASE_DIR / ".env")
     config = load_config(Path(args.config))
+    if args.mark:
+        db = BASE_DIR / config.get("paths", {}).get("db", "data/jobs.db")
+        store = JobStore(db)
+        try:
+            updated = store.mark_by_prefix(args.mark, args.status)
+        finally:
+            store.close()
+        print(f"Marked {len(updated)} job(s) as {args.status}: {updated}")
+        raise SystemExit(0 if updated else 1)
     setup_logging(BASE_DIR / config.get("paths", {}).get("log_file", "logs/agent.log"))
     run_once(config, dry_run=args.dry_run, source=args.source, heartbeat=args.heartbeat)
 

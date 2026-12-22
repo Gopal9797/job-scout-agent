@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from typing import Any
 
 import requests
@@ -32,8 +33,22 @@ def _build_queries(search_cfg: dict[str, Any]) -> list[str]:
     ]
 
 
+def _infer_company(url: str, title: str = "") -> str:
+    """Company from URL, falling back to an 'X at Company' style title."""
+    company = _infer_company_from_url(url)
+    if company != "Unknown Company":
+        return company
+    m = re.search(r"\s(?:at|@)\s+([^|\-–—]+?)\s*(?:[|\-–—].*)?$", title)
+    return m.group(1).strip() if m else company
+
+
 def _infer_company_from_url(url: str) -> str:
     """Best-effort company extraction from common ATS URLs."""
+    host = url.split("/")[2] if url.count("/") >= 2 else ""
+    if host.endswith("myworkdayjobs.com") or host.endswith("icims.com"):
+        sub = host.split(".")[0]
+        if sub and not sub.isdigit():
+            return sub.replace("-", " ").title()
     parts = [p for p in url.split("/") if p]
     if "boards.greenhouse.io" in url and len(parts) >= 4:
         return parts[3].replace("-", " ").title()
@@ -80,7 +95,7 @@ def fetch_via_serpapi(config: dict[str, Any], timeout: int = 20) -> list[JobPost
                 jobs.append(
                     JobPosting(
                         title=title,
-                        company=_infer_company_from_url(link),
+                        company=_infer_company(link, title),
                         url=link,
                         source="serpapi_google",
                         location="See JD",
@@ -129,7 +144,7 @@ def fetch_via_google_cse(config: dict[str, Any], timeout: int = 20) -> list[JobP
                 jobs.append(
                     JobPosting(
                         title=title,
-                        company=_infer_company_from_url(link),
+                        company=_infer_company(link, title),
                         url=link,
                         source="google_cse",
                         location="See JD",
@@ -150,3 +165,4 @@ def collect_google_jobs(config: dict[str, Any]) -> list[JobPosting]:
     if not results:
         results.extend(fetch_via_google_cse(config))
     return results
+

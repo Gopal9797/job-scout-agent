@@ -17,6 +17,20 @@ on:
           - all
           - public
           - google
+      mark_job_id:
+        description: "Optional: Job ID from the Discord footer to mark (skips scanning)"
+        required: false
+        default: ""
+      mark_status:
+        description: "Status to set when mark_job_id is given"
+        required: false
+        default: "applied"
+        type: choice
+        options:
+          - applied
+          - skipped
+          - interview
+          - rejected
 
 permissions:
   contents: read
@@ -71,9 +85,24 @@ jobs:
           GEMINI_MODEL: "gemini-3.5-flash-lite"
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          MARK_JOB_ID: ${{ github.event.inputs.mark_job_id }}
+          MARK_STATUS: ${{ github.event.inputs.mark_status }}
         run: |
           mkdir -p data
+          if [ -n "$MARK_JOB_ID" ]; then
+            python main.py --mark "$MARK_JOB_ID" --status "$MARK_STATUS"
+            exit 0
+          fi
           python main.py --once --source "${{ steps.pick_source.outputs.source }}" ${{ steps.pick_source.outputs.heartbeat }}
+
+      - name: Upload tailored resumes and notes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: application-packets-${{ github.run_id }}
+          path: output/
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Save updated deduplication database
         if: always()

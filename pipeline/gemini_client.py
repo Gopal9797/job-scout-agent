@@ -6,9 +6,13 @@ import json
 import logging
 import os
 import re
+import time
 from typing import Any
 
 logger = logging.getLogger(__name__)
+
+_TRANSIENT_CODES = {429, 500, 502, 503, 504}
+_MAX_ATTEMPTS = 4  # waits 5s, 10s, 20s between attempts
 
 
 def _extract_json(text: str) -> dict[str, Any]:
@@ -37,13 +41,28 @@ class GeminiClient:
     def generate_json(self, prompt: str) -> dict[str, Any]:
         from google.genai import types
 
-        response = self._client.models.generate_content(
-            model=self.model,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                temperature=self.temperature,
-                response_mime_type="application/json",
-            ),
-        )
-        text = getattr(response, "text", "") or ""
-        return _extract_json(text)
+        delay = 5.0
+        for attempt in range(1, _MAX_ATTEMPTS + 1):
+            try:
+                response = self._client.models.generate_content(
+                    model=self.model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        temperature=self.temperature,
+                        response_mime_type="application/json",
+                    ),
+                )
+                text = getattr(response, "text", "") or ""
+                return _extract_json(text)
+            except Exception as exc:  # noqa: BLE001
+                code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+                transient = code in _TRANSIENT_CODES or isinstance(exc, json.JSONDecodeError)
+                if not transient or attempt == _MAX_ATTEMPTS:
+                    raise
+                logger.warning(
+                    "Gemini transient error (%s), retry %d/%d in %.0fs",
+                    code or type(exc).__name__, attempt, _MAX_ATTEMPTS - 1, delay,
+                )
+                time.sleep(delay)
+                delay *= 2
+        raise RuntimeError("unreachable")

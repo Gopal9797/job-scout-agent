@@ -28,6 +28,8 @@ def send_discord_alert(
     pdf_path: Path | None = None,
     attach_docx: bool = True,
     attach_pdf: bool = True,
+    notes_path: Path | None = None,
+    attach_notes: bool = True,
     webhook_url: str | None = None,
     timeout: int = 30,
 ) -> bool:
@@ -75,7 +77,12 @@ def send_discord_alert(
                 "description": result.reason[:2000],
                 "color": 0x38BDF8,
                 "fields": fields,
-                "footer": {"text": "Human-in-the-loop · No auto-apply · Review & submit in Edge"},
+                "footer": {
+                    "text": (
+                        f"Job ID: {job.job_hash[:8]} · Human-in-the-loop · No auto-apply · "
+                        "Mark applied/skipped via the workflow's mark inputs"
+                    )
+                },
             }
         ],
     }
@@ -97,6 +104,11 @@ def send_discord_alert(
                 fp,
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             )
+            idx += 1
+        if attach_notes and notes_path and notes_path.exists():
+            fp = notes_path.open("rb")
+            opened_files.append(fp)
+            files[f"files[{idx}]"] = (notes_path.name, fp, "text/markdown")
             idx += 1
 
         resp = requests.post(url, files=files, timeout=timeout)

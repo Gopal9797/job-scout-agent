@@ -126,5 +126,18 @@ class JobStore:
         )
         self._conn.commit()
 
+    def mark_by_prefix(self, hash_prefix: str, status: str) -> list[str]:
+        """Set status on jobs whose hash starts with prefix. Returns 'title @ company' of updated rows."""
+        prefix = hash_prefix.strip().lower()
+        if len(prefix) < 6:
+            raise ValueError("Job id must be at least 6 characters.")
+        rows = self._conn.execute(
+            "SELECT job_hash, title, company FROM jobs WHERE job_hash LIKE ?",
+            (prefix.replace("%", "").replace("_", "") + "%",),
+        ).fetchall()
+        for row in rows:
+            self.update_status(row["job_hash"], status=status)
+        return [f"{r['title']} @ {r['company']}" for r in rows]
+
     def close(self) -> None:
         self._conn.close()
