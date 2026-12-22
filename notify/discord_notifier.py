@@ -109,3 +109,33 @@ def send_discord_alert(
     finally:
         for fp in opened_files:
             fp.close()
+
+
+def send_discord_heartbeat(
+    stats: dict[str, int],
+    source: str,
+    webhook_url: str | None = None,
+    timeout: int = 20,
+) -> bool:
+    """Post a one-line run summary so you know the agent is alive even with 0 matches."""
+    url = (webhook_url or os.getenv("DISCORD_WEBHOOK_URL", "")).strip()
+    if not url:
+        logger.warning("DISCORD_WEBHOOK_URL not configured; skipping heartbeat")
+        return False
+
+    content = (
+        f"💓 **Job Scout daily run ({source})** — "
+        f"collected {stats.get('collected', 0)} | new {stats.get('new', 0)} | "
+        f"prefilter passed {stats.get('prefilter_passed', 0)} | "
+        f"matched {stats.get('matched', 0)} | notified {stats.get('notified', 0)} | "
+        f"errors {stats.get('errors', 0)}"
+    )
+    try:
+        resp = requests.post(
+            url, json={"username": "Job Scout Agent", "content": content}, timeout=timeout
+        )
+        resp.raise_for_status()
+        return True
+    except Exception as exc:  # noqa: BLE001
+        logger.error("Failed to send Discord heartbeat: %s", exc)
+        return False

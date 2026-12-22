@@ -56,10 +56,13 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "source=${{ github.event.inputs.source }}" >> "$GITHUB_OUTPUT"
+            echo "heartbeat=--heartbeat" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event.schedule }}" = "30 3 * * *" ]; then
             echo "source=google" >> "$GITHUB_OUTPUT"
+            echo "heartbeat=--heartbeat" >> "$GITHUB_OUTPUT"
           else
             echo "source=public" >> "$GITHUB_OUTPUT"
+            echo "heartbeat=" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Run Job Scout Agent
@@ -70,7 +73,7 @@ jobs:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
         run: |
           mkdir -p data
-          python main.py --once --source "${{ steps.pick_source.outputs.source }}"
+          python main.py --once --source "${{ steps.pick_source.outputs.source }}" ${{ steps.pick_source.outputs.heartbeat }}
 
       - name: Save updated deduplication database
         if: always()

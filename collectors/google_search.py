@@ -19,6 +19,19 @@ def _build_site_clause(ats_sites: list[str]) -> str:
     return "(" + " OR ".join(f"site:{site}" for site in ats_sites) + ")"
 
 
+def _build_queries(search_cfg: dict[str, Any]) -> list[str]:
+    """Build short queries: each boolean group x a chunk of ATS sites (avoids query bloat)."""
+    groups: list[str] = search_cfg.get("boolean_groups", [])
+    sites: list[str] = search_cfg.get("ats_sites", [])
+    chunk_size = int(search_cfg.get("ats_sites_per_query", 6)) or 6
+    chunks = [sites[i : i + chunk_size] for i in range(0, len(sites), chunk_size)] or [[]]
+    return [
+        f"{_build_site_clause(chunk)} {group}".strip()
+        for group in groups
+        for chunk in chunks
+    ]
+
+
 def _infer_company_from_url(url: str) -> str:
     """Best-effort company extraction from common ATS URLs."""
     parts = [p for p in url.split("/") if p]
@@ -34,18 +47,16 @@ def _infer_company_from_url(url: str) -> str:
 
 
 def fetch_via_serpapi(config: dict[str, Any], timeout: int = 20) -> list[JobPosting]:
-    """Run configured Boolean queries via SerpAPI (last 24 hours)."""
+    """Run configured Boolean queries via SerpAPI (last week)."""
     api_key = os.getenv("SERPAPI_KEY", "").strip()
     if not api_key:
         return []
 
     search_cfg = config.get("search", {})
-    groups: list[str] = search_cfg.get("boolean_groups", [])
-    site_clause = _build_site_clause(search_cfg.get("ats_sites", []))
     jobs: list[JobPosting] = []
 
-    for group in groups:
-        query = f"{site_clause} {group}".strip()
+    max_queries = int(search_cfg.get("max_serpapi_queries_per_run", 4))
+    for query in _build_queries(search_cfg)[:max_queries]:
         try:
             resp = requests.get(
                 "https://serpapi.com/search.json",
@@ -53,7 +64,7 @@ def fetch_via_serpapi(config: dict[str, Any], timeout: int = 20) -> list[JobPost
                     "engine": "google",
                     "q": query,
                     "api_key": api_key,
-                    "tbs": "qdr:d",
+                    "tbs": "qdr:w",
                     "num": 15,
                 },
                 timeout=timeout,
@@ -85,19 +96,16 @@ def fetch_via_serpapi(config: dict[str, Any], timeout: int = 20) -> list[JobPost
 
 
 def fetch_via_google_cse(config: dict[str, Any], timeout: int = 20) -> list[JobPosting]:
-    """Run configured Boolean queries via Google Custom Search JSON API (last 24 hours)."""
+    """Run configured Boolean queries via Google Custom Search JSON API (last week)."""
     api_key = os.getenv("GOOGLE_CSE_KEY", "").strip()
     cx = os.getenv("GOOGLE_CSE_CX", "").strip()
     if not api_key or not cx:
         return []
 
     search_cfg = config.get("search", {})
-    groups: list[str] = search_cfg.get("boolean_groups", [])
-    site_clause = _build_site_clause(search_cfg.get("ats_sites", []))
     jobs: list[JobPosting] = []
 
-    for group in groups:
-        query = f"{site_clause} {group}".strip()
+    for query in _build_queries(search_cfg):
         try:
             resp = requests.get(
                 "https://www.googleapis.com/customsearch/v1",
@@ -105,7 +113,7 @@ def fetch_via_google_cse(config: dict[str, Any], timeout: int = 20) -> list[JobP
                     "key": api_key,
                     "cx": cx,
                     "q": query,
-                    "dateRestrict": "d1",
+                    "dateRestrict": "w1",
                     "num": 10,
                 },
                 timeout=timeout,

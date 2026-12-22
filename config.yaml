@@ -7,11 +7,15 @@ llm:
 
 search:
   # Boolean query groups used when SERPAPI_KEY or GOOGLE_CSE_KEY+GOOGLE_CSE_CX are set
+  # Each group is combined with a chunk of ATS sites (see ats_sites_per_query):
+  # 2 groups x 2 chunks = 4 SerpAPI searches per daily run (~120/month; free plan = 250/month).
   boolean_groups:
-    - '("Lead QA" OR "QA Lead" OR "Quality Assurance Lead") ("remote" OR "work from anywhere") ("India" OR "APAC" OR "worldwide" OR "global")'
-    - '("Lead SDET" OR "SDET Lead" OR "Software Development Engineer in Test Lead") ("remote" OR "work from anywhere") ("India" OR "APAC" OR "worldwide" OR "global")'
-    - '("Quality & Automation Lead" OR "Senior Test Automation Engineer") ("remote" OR "work from anywhere") ("India" OR "APAC" OR "worldwide" OR "global")'
-    - '("Senior Test Engineer" OR "Senior Software Test Engineer" OR "Software Development Engineer in Test") ("remote" OR "work from anywhere") ("India" OR "APAC" OR "worldwide" OR "global")'
+    - '("QA Lead" OR "Lead QA" OR "SDET" OR "Test Automation Lead") remote India'
+    - '("QA Manager" OR "Senior Test Engineer" OR "Quality Automation Lead") remote India'
+
+  ats_sites_per_query: 9
+  # Hard cap on SerpAPI searches per run, protects the monthly quota
+  max_serpapi_queries_per_run: 4
 
   # Restrict Google Boolean search to public ATS boards for clean direct apply links
   ats_sites:
@@ -50,6 +54,10 @@ search:
     - "software development engineer in test"
     - "quality engineer"
     - "qe lead"
+    - "qa engineer"
+    - "test engineer"
+    - "quality assurance"
+    - "qa manager"
 
   exclude_titles:
     - intern
@@ -99,7 +107,32 @@ eligibility:
     - "anywhere"
     - "global remote"
     - "fully remote"
+  # Location-field regions that make a job non-India unless it also says global/worldwide/anywhere/India/APAC
+  non_india_regions:
+    - us
+    - usa
+    - "united states"
+    - america
+    - "north america"
+    - canada
+    - uk
+    - "united kingdom"
+    - europe
+    - eu
     - emea
+    - germany
+    - france
+    - spain
+    - netherlands
+    - ireland
+    - poland
+    - portugal
+    - australia
+    - "new zealand"
+    - latam
+    - "latin america"
+    - brazil
+    - mexico
   blocked_location_patterns:
     - "us only"
     - "u.s. only"
@@ -124,6 +157,27 @@ eligibility:
     - "hybrid"
     - "on-site"
     - "onsite"
+    - "in-office"
+    - "relocation required"
+  # Phrases rejected when found in the job description (subset of the blocked patterns)
+  description_blocked_patterns:
+    - "us only"
+    - "u.s. only"
+    - "usa only"
+    - "united states only"
+    - "north america only"
+    - "must be authorized to work in the us"
+    - "must be authorized to work in the united states"
+    - "authorized to work in the u.s."
+    - "must reside in the us"
+    - "must reside in the uk"
+    - "uk only"
+    - "eu only"
+    - "canada only"
+    - "australia only"
+    - "latam only"
+    - "onsite"
+    - "on-site"
     - "in-office"
     - "relocation required"
   timezone_window_ist:

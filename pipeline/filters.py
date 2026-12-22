@@ -42,8 +42,17 @@ _EXP_RANGE_RE = re.compile(
 )
 
 
+_EXP_MIN_RE = re.compile(
+    r"(?:minimum|min\.?|at least)\s*(?:of\s*)?(\d{1,2})\s*(?:years?|yrs?)",
+    flags=re.IGNORECASE,
+)
+
+
 def _extract_experience_hint(text: str) -> tuple[int | None, int | None]:
     """Return (min_years, max_years) from the first plausible JD experience mention."""
+    m = _EXP_MIN_RE.search(text)
+    if m and 0 <= int(m.group(1)) <= 20:
+        return int(m.group(1)), None
     for match in _EXP_RANGE_RE.finditer(text):
         low = int(match.group(1))
         high = int(match.group(2)) if match.group(2) else None
@@ -76,33 +85,30 @@ def deterministic_prefilter(
             return False, f"Excluded title keyword: '{term}'"
 
     # 3. Block explicit non-India / non-remote location clauses
+    desc_patterns = {
+        t.lower()
+        for t in elig_cfg.get(
+            "description_blocked_patterns", elig_cfg.get("blocked_location_patterns", [])
+        )
+    }
     for pat in elig_cfg.get("blocked_location_patterns", []):
         p = pat.lower()
         if p in loc_l:
             return False, f"Blocked location pattern in location: '{pat}'"
-        # In description, reject explicit hard restrictions
-        if p in (
-            "us only",
-            "u.s. only",
-            "usa only",
-            "united states only",
-            "north america only",
-            "must be authorized to work in the us",
-            "must be authorized to work in the united states",
-            "authorized to work in the u.s.",
-            "must reside in the us",
-            "must reside in the uk",
-            "uk only",
-            "eu only",
-            "canada only",
-            "australia only",
-            "latam only",
-            "onsite",
-            "on-site",
-            "in-office",
-            "relocation required",
-        ) and p in desc_l:
+        # In description, reject explicit hard restrictions (config-driven)
+        if p in desc_patterns and p in desc_l:
             return False, f"Blocked restriction in description: '{pat}'"
+
+    # 3b. Reject a location that names only non-India regions (e.g. "Germany", "Remote - USA").
+    # Anything global / worldwide / anywhere / unspecified is kept for the Gemini stage.
+    allowed = [t.lower() for t in elig_cfg.get("allowed_locations", [])]
+    regions = [t.lower() for t in elig_cfg.get("non_india_regions", [])]
+    mentions_region = any(re.search(rf"\b{re.escape(r)}\b", loc_l) for r in regions)
+    mentions_allowed = any(re.search(rf"\b{re.escape(a)}\b", loc_l) for a in allowed) or any(
+        w in loc_l for w in ("global", "worldwide", "anywhere", "international")
+    )
+    if mentions_region and not mentions_allowed:
+        return False, f"Location restricted to non-India region: '{job.location}'"
 
     # 4. Block US night-shift timezone mandates
     tz_cfg = elig_cfg.get("timezone_window_ist", {})
@@ -132,6 +138,9 @@ def evaluate_with_gemini(
     min_score = int(
         config.get("notifications", {}).get("discord", {}).get("min_match_score", 65)
     )
+    key_skills = ", ".join(
+        dict.fromkeys(sk for items in profile.get("skills", {}).values() for sk in items)
+    )
     prompt = f"""
 You are a strict technical recruiting filter for a **Lead SDET / QA Lead** based in **India**.
 
@@ -144,7 +153,7 @@ Evaluate the job posting below against ALL 5 mandatory criteria:
 
 Candidate Summary:
 - Headline: {profile.get('headline')}
-- Key skills: Playwright, TypeScript, Karate, Java, Python, Selenium, Appium, Rest Assured, JMeter, GraphQL, AWS, Azure, Concourse, Jenkins, GitHub Actions, Datadog, Kibana, New Relic, Elastic, Cursor Agents, GitHub Copilot, MCP (Playwright, JIRA, Confluence, Figma)
+- Key skills: {key_skills}
 
 Job Posting:
 - Title: {job.title}

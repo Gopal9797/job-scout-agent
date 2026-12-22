@@ -14,7 +14,7 @@ import yaml
 
 from collectors.google_search import collect_google_jobs
 from collectors.public_boards import collect_public_jobs
-from notify.discord_notifier import send_discord_alert
+from notify.discord_notifier import send_discord_alert, send_discord_heartbeat
 from pipeline.filters import deterministic_prefilter, evaluate_with_gemini
 from pipeline.gemini_client import GeminiClient
 from pipeline.storage import JobStore
@@ -49,7 +49,10 @@ def load_profile(path: Path) -> dict[str, Any]:
 
 
 def run_once(
-    config: dict[str, Any], dry_run: bool = False, source: str = "all"
+    config: dict[str, Any],
+    dry_run: bool = False,
+    source: str = "all",
+    heartbeat: bool = False,
 ) -> dict[str, int]:
     paths = config.get("paths", {})
     profile = load_profile(BASE_DIR / paths.get("master_profile", "profile/master_profile.json"))
@@ -151,6 +154,8 @@ def run_once(
         store.close()
 
     logger.info("Run summary: %s", stats)
+    if heartbeat and not dry_run:
+        send_discord_heartbeat(stats, source)
     return stats
 
 
@@ -164,13 +169,18 @@ def main() -> None:
         default="all",
         help="Job source group to scan (default: all)",
     )
+    parser.add_argument(
+        "--heartbeat",
+        action="store_true",
+        help="Post a one-line run summary to Discord even when nothing matches",
+    )
     parser.add_argument("--config", default=str(BASE_DIR / "config.yaml"), help="Path to config.yaml")
     args = parser.parse_args()
 
     load_dotenv(BASE_DIR / ".env")
     config = load_config(Path(args.config))
     setup_logging(BASE_DIR / config.get("paths", {}).get("log_file", "logs/agent.log"))
-    run_once(config, dry_run=args.dry_run, source=args.source)
+    run_once(config, dry_run=args.dry_run, source=args.source, heartbeat=args.heartbeat)
 
 
 if __name__ == "__main__":

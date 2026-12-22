@@ -68,3 +68,34 @@ def test_rejects_devops_and_junior_roles():
     ok_jr, _ = deterministic_prefilter(_job("Lead SDET", "Remote - India", "2-4 years experience"), CONFIG)
     assert ok_devops is False
     assert ok_jr is False
+
+
+def test_rejects_non_india_specific_location():
+    ok, reason = deterministic_prefilter(_job("QA Lead", "Germany", "8 years experience"), CONFIG)
+    assert ok is False
+    assert "location" in reason.lower()
+
+
+def test_accepts_generic_remote_location():
+    ok, _ = deterministic_prefilter(_job("QA Lead", "Remote", "8 years experience"), CONFIG)
+    assert ok is True
+
+
+def test_minimum_years_phrasing_is_detected():
+    ok, reason = deterministic_prefilter(
+        _job("QA Lead", "Remote - India", "Minimum 20 years of experience required"), CONFIG
+    )
+    assert ok is False
+    assert "experience" in reason.lower()
+
+
+def test_accepts_global_remote_and_work_from_anywhere():
+    for loc in ("Remote (Global)", "Worldwide", "Anywhere in the world", "Remote - APAC", "Europe / India"):
+        ok, reason = deterministic_prefilter(_job("QA Lead", loc, "8 years experience"), CONFIG)
+        assert ok is True, (loc, reason)
+
+
+def test_rejects_region_locked_location():
+    for loc in ("Remote - USA", "Germany", "EMEA"):
+        ok, _ = deterministic_prefilter(_job("QA Lead", loc, "8 years experience"), CONFIG)
+        assert ok is False, loc

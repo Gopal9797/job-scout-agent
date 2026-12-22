@@ -134,6 +134,8 @@ Deduplication state (`data/jobs.db`) persists automatically across runs using `a
 
 ## Option B: Run Locally (Windows)
 
+> GitHub Actions (Option A) is the primary scheduler. Only register the local scheduled tasks if you are *not* using Actions, otherwise you'll get duplicate runs. The daily 09:00 IST run also posts a one-line Discord heartbeat (`--heartbeat`).
+
 ```powershell
 # 1. Create virtualenv & install dependencies
 python -m venv .venv
