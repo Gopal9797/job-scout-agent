@@ -1,0 +1,80 @@
+name: Job Scout Agent
+
+on:
+  schedule:
+    # Public remote feeds every 30 minutes (0 SerpAPI credits)
+    - cron: "*/30 * * * *"
+    # Google Boolean search across 15 ATS sites daily at 09:00 AM IST (03:30 UTC)
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Job source to scan"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - public
+          - google
+
+permissions:
+  contents: read
+
+concurrency:
+  group: job-scout-agent
+  cancel-in-progress: false
+
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore deduplication database (jobs.db)
+        uses: actions/cache/restore@v4
+        with:
+          path: data/jobs.db
+          key: jobs-db-${{ github.run_id }}
+          restore-keys: |
+            jobs-db-
+
+      - name: Determine source to scan
+        id: pick_source
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "source=${{ github.event.inputs.source }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "30 3 * * *" ]; then
+            echo "source=google" >> "$GITHUB_OUTPUT"
+          else
+            echo "source=public" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Job Scout Agent
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: "gemini-3.5-flash-lite"
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+        run: |
+          mkdir -p data
+          python main.py --once --source "${{ steps.pick_source.outputs.source }}"
+
+      - name: Save updated deduplication database
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/jobs.db
+          key: jobs-db-${{ github.run_id }}

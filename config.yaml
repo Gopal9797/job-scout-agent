@@ -1,0 +1,156 @@
+schedule_minutes: 30
+
+llm:
+  provider: gemini
+  model: gemini-3.5-flash-lite
+  temperature: 0.2
+
+search:
+  # Boolean query groups used when SERPAPI_KEY or GOOGLE_CSE_KEY+GOOGLE_CSE_CX are set
+  boolean_groups:
+    - '("Lead QA" OR "QA Lead" OR "Quality Assurance Lead") ("remote" OR "work from anywhere") ("India" OR "APAC" OR "worldwide" OR "global")'
+    - '("Lead SDET" OR "SDET Lead" OR "Software Development Engineer in Test Lead") ("remote" OR "work from anywhere") ("India" OR "APAC" OR "worldwide" OR "global")'
+    - '("Quality & Automation Lead" OR "Senior Test Automation Engineer") ("remote" OR "work from anywhere") ("India" OR "APAC" OR "worldwide" OR "global")'
+    - '("Senior Test Engineer" OR "Senior Software Test Engineer" OR "Software Development Engineer in Test") ("remote" OR "work from anywhere") ("India" OR "APAC" OR "worldwide" OR "global")'
+
+  # Restrict Google Boolean search to public ATS boards for clean direct apply links
+  ats_sites:
+    - myworkdayjobs.com
+    - greenhouse.io
+    - icims.com
+    - taleo.net
+    - lever.co
+    - smartrecruiters.com
+    - jobvite.com
+    - workforcenow.adp.com
+    - successfactors.com
+    - brassring.com
+    - jazzhr.com
+    - breezy.hr
+    - jobdiva.com
+    - bullhorn.com
+    - bamboohr.com
+    - jobs.ashbyhq.com
+    - wellfound.com
+
+  # Title keywords used to pre-filter public remote job boards
+  title_include_any:
+    - sdet
+    - "lead qa"
+    - "qa lead"
+    - "quality assurance lead"
+    - "quality & automation"
+    - "quality and automation"
+    - "test lead"
+    - "test automation"
+    - "automation lead"
+    - "automation engineer"
+    - "senior test engineer"
+    - "senior software test"
+    - "software development engineer in test"
+    - "quality engineer"
+    - "qe lead"
+
+  exclude_titles:
+    - intern
+    - internship
+    - junior
+    - fresher
+    - trainee
+    - "devops engineer"
+    - "site reliability"
+    - sre
+    - "data engineer"
+    - "frontend developer"
+    - "backend developer"
+    - "full stack developer"
+    - "fullstack developer"
+    - "ios developer"
+    - "android developer"
+    - "product manager"
+    - recruiter
+    - sales
+
+  # Zero-key public feeds enabled by default
+  public_feeds:
+    remotive: true
+    arbeitnow: true
+    remoteok: true
+
+  # Optional: add public ATS board tokens for direct company monitoring
+  # Example Greenhouse token: "gitlab" (from boards.greenhouse.io/gitlab)
+  # Example Lever token: "netflix" (from jobs.lever.co/netflix)
+  # Example Ashby token: "linear" (from jobs.ashbyhq.com/linear)
+  company_boards:
+    greenhouse: []
+    lever: []
+    ashby: []
+
+eligibility:
+  target_experience_years: 8
+  accepted_experience_range: [6, 11]
+  allowed_locations:
+    - india
+    - apac
+    - asia
+    - worldwide
+    - "work from anywhere"
+    - "anywhere in the world"
+    - "anywhere"
+    - "global remote"
+    - "fully remote"
+    - emea
+  blocked_location_patterns:
+    - "us only"
+    - "u.s. only"
+    - "usa only"
+    - "united states only"
+    - "north america only"
+    - "us-based only"
+    - "us based only"
+    - "must be located in the us"
+    - "must reside in the us"
+    - "must be authorized to work in the us"
+    - "must be authorized to work in the united states"
+    - "authorized to work in the u.s."
+    - "uk only"
+    - "united kingdom only"
+    - "must reside in the uk"
+    - "eu only"
+    - "europe only"
+    - "canada only"
+    - "australia only"
+    - "latam only"
+    - "hybrid"
+    - "on-site"
+    - "onsite"
+    - "in-office"
+    - "relocation required"
+  timezone_window_ist:
+    start_hour: 5
+    end_hour: 23
+    reject_patterns:
+      - "est core hours"
+      - "pst core hours"
+      - "us east hours only"
+      - "us west hours only"
+      - "us business hours only"
+      - "us time zone only"
+      - "us timezone only"
+      - "night shift"
+      - "graveyard shift"
+      - "9am-5pm est"
+      - "9am-5pm pst"
+
+notifications:
+  discord:
+    enabled: true
+    min_match_score: 65
+    attach_docx: true
+    attach_pdf: true
+
+paths:
+  db: data/jobs.db
+  output_dir: output
+  log_file: logs/agent.log
+  master_profile: profile/master_profile.json

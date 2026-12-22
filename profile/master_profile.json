@@ -1,0 +1,212 @@
+{
+  "name": "Gopalakrishnan Subramanian",
+  "headline": "Lead SDET / QA Lead — AI-Driven Test Architecture",
+  "contact": {
+    "phone": "(+91) 6380202486",
+    "email": "sgopal.mohan@gmail.com",
+    "location": "India Remote (Chennai, Tamil Nadu)",
+    "availability": "Fully Remote · 5:00 AM – 11:00 PM IST",
+    "linkedin": "https://www.linkedin.com/in/gopalakrishnan-subramanian-lead-sdet/",
+    "github": "https://github.com/Gopal9797",
+    "portfolio": "https://gopal9797.github.io/gopalakrishnan-subramanian/"
+  },
+  "summary_points": [
+    "Strategic Lead SDET with 8+ years of experience architecting scalable, full-stack automation frameworks across UI, API, and Mobile platforms using Playwright, TypeScript, Karate, and Java.",
+    "Pioneer in AI-Accelerated Quality Engineering, leveraging LLMs, GitHub Copilot, Cursor Agents, and Model Context Protocol (MCP) servers (Playwright, JIRA, Confluence, Figma) to automate end-to-end test generation, self-healing locators, and regression suite maintenance.",
+    "Proven Technical Leader experienced in end-to-end SDLC, CI/CD, and production deployments using Concourse, Jenkins, GitHub Actions, and Cloud Foundry across engineering hubs in India, New Zealand, the US, and Europe.",
+    "Production Observability & Resilience Specialist proficient in Datadog, Kibana, New Relic, Elastic, and AppDynamics for real-time traffic monitoring, SLA verification, and root cause analysis of multi-datacenter systems."
+  ],
+  "skills": {
+    "AI & Agentic QA Engineering": [
+      "Cursor Agents",
+      "GitHub Copilot",
+      "Model Context Protocol (MCP – Playwright, JIRA, Confluence, Figma)",
+      "LLM Prompt Engineering for Test Generation",
+      "AI-Assisted Script Refactoring & Self-Healing"
+    ],
+    "Test Automation & Frameworks": [
+      "Playwright",
+      "TypeScript",
+      "Karate Framework",
+      "Selenium",
+      "Appium",
+      "Rest Assured",
+      "Cucumber",
+      "TestNG",
+      "Postman",
+      "SOAP UI",
+      "Bruno",
+      "GraphQL",
+      "JMeter (Performance Testing)",
+      "Zephyr Scale"
+    ],
+    "Programming & Databases": [
+      "TypeScript",
+      "JavaScript",
+      "Java",
+      "Python",
+      "Oracle SQL",
+      "PostgreSQL",
+      "MSSQL",
+      "MySQL",
+      "AWS DynamoDB",
+      "Cassandra",
+      "Redis"
+    ],
+    "Cloud, DevOps & Observability": [
+      "AWS (S3, CloudWatch, DynamoDB, Glacier)",
+      "Azure (Service Bus, Containers, Config Explorer)",
+      "Concourse",
+      "Cloud Foundry",
+      "GitHub Actions",
+      "Jenkins",
+      "Docker",
+      "Datadog",
+      "Kibana",
+      "Elastic",
+      "AppDynamics",
+      "New Relic",
+      "Salesforce",
+      "JIRA",
+      "Confluence",
+      "Figma"
+    ]
+  },
+  "experience": [
+    {
+      "company": "Trimble",
+      "title": "Lead SDET — AXP QA Lead (previously DXP QA Lead)",
+      "dates": "Mar 2025 – Present",
+      "context": "Business Systems group. Led end-to-end Quality Assurance for the Dealer Experience Portal (DXP) and AXP platforms, delivering 15+ epics per Program Increment (PI) across engineering hubs in India, New Zealand, the US, and Europe.",
+      "bullets": [
+        {
+          "label": "AI-Driven AXP Regression Automation via MCP",
+          "text": "Architected an agentic automation workflow using Cursor Agents and GitHub Copilot integrated with Playwright, JIRA, Confluence, and Figma MCP servers, enabling AI agents to directly ingest acceptance criteria, architecture docs, and UI design specs to auto-generate and maintain the AXP Playwright regression suite with minimal manual scripting."
+        },
+        {
+          "label": "Conversational AI Validation (SuperNova)",
+          "text": "Collaborated with engineering teams to develop and validate SuperNova, an AI-powered conversational alternative to DXP enabling users to retrieve portal data and execute 99% of UI-supported operations via natural-language interactions (recognized as a Top AI Innovation in Trimble's Innovation Premier League 2026)."
+        },
+        {
+          "label": "Greenfield Playwright Architecture",
+          "text": "Architected and implemented a greenfield automation framework in Playwright and TypeScript for DXP, achieving 98.5% coverage of automatable cases while accelerating script authoring by 3x through standardized Copilot prompt templates and custom Cursor rules."
+        },
+        {
+          "label": "Shift-Left Dev Guardrails",
+          "text": "Implemented Playwright-based automated guardrails in the Dev pipeline, achieving a 99% reduction in QA environment breakages by blocking defective commits prior to QA deployment."
+        },
+        {
+          "label": "Automated Test Data & Pipeline Telemetry",
+          "text": "Built a custom Datapack utility scheduled via Cron jobs every 48 hours to provision fresh test data across Dev, QA, and SIT, and integrated automated Slack and Google Chat notifications for real-time deployment status across Dev, QA, SIT, and UAT."
+        },
+        {
+          "label": "SME Leadership & Team Mentorship",
+          "text": "Served as DXP QA Lead and transitioned to AXP QA Lead, coordinating cross-training and automation alignment across teams, automating critical Salesforce dependency workarounds, and mentoring QA engineers in a 25:5 developer-to-QA ratio environment."
+        }
+      ]
+    },
+    {
+      "company": "Comcast",
+      "title": "Quality and Automation Engineer 3",
+      "dates": "Jul 2021 – Feb 2025",
+      "context": "Subject Matter Expert (SME) and SPOC for Comcast XCP Contract Management Service (CMS) and Credit domains, leading functional, automation, and performance testing for high-throughput PII services.",
+      "bullets": [
+        {
+          "label": "Enterprise Tooling Migration & Cost Savings",
+          "text": "Spearheaded the migration of legacy automation suites from Parasoft SOAtest to open-source Karate framework, eliminating paid licensing dependencies 1 year prior to enterprise retirement and establishing the blueprint adopted across peer teams."
+        },
+        {
+          "label": "CI/CD Regression Guard & Shift-Left Quality",
+          "text": "Automated hundreds of API and integration scenarios in Karate and embedded an automated regression guard into the CI/CD pipeline to catch contract and credit verification defects prior to production promotion."
+        },
+        {
+          "label": "Production Operations & Java Spring Contributions",
+          "text": "Managed production deployments and live traffic monitoring via Datadog and Kibana; performed root cause analysis and implemented bug fixes and minor enhancements in Java Spring to bolster service resilience."
+        },
+        {
+          "label": "AWS Cloud Validation",
+          "text": "Validated microservices integrations with AWS DynamoDB, CloudWatch, S3, and Glacier, ensuring data consistency, latency SLAs, and fault tolerance during peak deployment windows."
+        }
+      ]
+    },
+    {
+      "company": "Maveric Systems",
+      "title": "Senior Test Engineer",
+      "dates": "Sep 2018 – Jul 2021",
+      "context": "Client engagement: Metro Bank (UK) core banking and mobile platform backed by Temenos T24.",
+      "bullets": [
+        {
+          "label": "Banking Domain Full-Stack Automation",
+          "text": "Executed UI, API, and mobile automation testing for core banking applications backed by Temenos T24, validating customer-facing workflows across web and mobile platforms for Metro Bank (UK)."
+        },
+        {
+          "label": "Zero-to-One Karate API Suite",
+          "text": "Designed and built a reusable REST API automation framework from scratch using Karate, reducing regression cycle execution time by 60%."
+        },
+        {
+          "label": "Mobile Functional SPOC (Metro Bank)",
+          "text": "Served as Functional Testing SPOC for the Metro Bank mobile application, driving requirement clarifications, defect triage, and stakeholder sign-offs to achieve near-zero production escapes."
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Personal Portfolio",
+      "url": "https://gopal9797.github.io/gopalakrishnan-subramanian/",
+      "summary": "Interactive personal portfolio website showcasing QA leadership, AI-driven test automation architecture, and career highlights."
+    },
+    {
+      "name": "Cholas",
+      "url": "https://gopal9797.github.io/Cholas/",
+      "summary": "Interactive web application exploring the history, heritage, and legacy of the later Chola dynasty (React, TypeScript, Leaflet, Playwright E2E)."
+    },
+    {
+      "name": "Bharathiyar",
+      "url": "https://gopal9797.github.io/Bharathiyar/",
+      "summary": "Dedicated web tribute highlighting the life, poetry, and literary contributions of Mahakavi Subramania Bharathiyar with Tamil keyword search."
+    },
+    {
+      "name": "SpendWise",
+      "url": "https://gopal-spendwise.streamlit.app/",
+      "summary": "Personal spending tracker built with Python and Streamlit for expense logging and financial data visualization."
+    }
+  ],
+  "speaking": [
+    {
+      "title": "Python and AI Transforming Programming Skills into Industry Solutions",
+      "venue": "VIT University (Vellore Campus) — ~150 first-year BCA students",
+      "date": "October 2026"
+    }
+  ],
+  "education": [
+    {
+      "degree": "B.Tech / B.E. in Computer Science",
+      "school": "Mepco Schlenk Engineering College, Sivakasi",
+      "dates": "Jul 2014 – Apr 2018"
+    },
+    {
+      "degree": "Post Graduate Diploma in IT Assurance & Financial Services",
+      "school": "Loyola Institute Of Business Administration (LIBA) — Sponsored by Maveric Systems",
+      "dates": "2018 – 2019"
+    }
+  ],
+  "certifications": [
+    {
+      "name": "AWS Certified Solutions Architect – Associate",
+      "validity": "Valid through August 2027"
+    }
+  ],
+  "languages": [
+    "English (Full Professional)",
+    "Tamil (Native)",
+    "Hindi (Conversational)"
+  ],
+  "accuracy_rules": {
+    "forbidden_spellings": ["Tamizh"],
+    "required_spelling_note": "Always spell 'Tamil', never 'Tamizh'.",
+    "supernova_note": "SuperNova is a DXP conversational AI chatbot application recognized as a Top AI Innovation in Trimble's Innovation Premier League (2026). Never link SuperNova to defect leakage metrics.",
+    "metro_bank_note": "Always attribute Metro Bank (UK) under Maveric Systems.",
+    "verified_metrics": ["98.5%", "3x", "99%", "60%", "15+"]
+  }
+}

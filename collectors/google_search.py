@@ -1,0 +1,144 @@
+"""Optional Google Boolean Search collectors (SerpAPI or Google Custom Search API)."""
+
+from __future__ import annotations
+
+import logging
+import os
+from typing import Any
+
+import requests
+
+from collectors import JobPosting
+
+logger = logging.getLogger(__name__)
+
+
+def _build_site_clause(ats_sites: list[str]) -> str:
+    if not ats_sites:
+        return ""
+    return "(" + " OR ".join(f"site:{site}" for site in ats_sites) + ")"
+
+
+def _infer_company_from_url(url: str) -> str:
+    """Best-effort company extraction from common ATS URLs."""
+    parts = [p for p in url.split("/") if p]
+    if "boards.greenhouse.io" in url and len(parts) >= 4:
+        return parts[3].replace("-", " ").title()
+    if "jobs.lever.co" in url and len(parts) >= 4:
+        return parts[3].replace("-", " ").title()
+    if "jobs.ashbyhq.com" in url and len(parts) >= 4:
+        return parts[3].replace("-", " ").title()
+    if "jobs.smartrecruiters.com" in url and len(parts) >= 4:
+        return parts[3].replace("-", " ").title()
+    return "Unknown Company"
+
+
+def fetch_via_serpapi(config: dict[str, Any], timeout: int = 20) -> list[JobPosting]:
+    """Run configured Boolean queries via SerpAPI (last 24 hours)."""
+    api_key = os.getenv("SERPAPI_KEY", "").strip()
+    if not api_key:
+        return []
+
+    search_cfg = config.get("search", {})
+    groups: list[str] = search_cfg.get("boolean_groups", [])
+    site_clause = _build_site_clause(search_cfg.get("ats_sites", []))
+    jobs: list[JobPosting] = []
+
+    for group in groups:
+        query = f"{site_clause} {group}".strip()
+        try:
+            resp = requests.get(
+                "https://serpapi.com/search.json",
+                params={
+                    "engine": "google",
+                    "q": query,
+                    "api_key": api_key,
+                    "tbs": "qdr:d",
+                    "num": 15,
+                },
+                timeout=timeout,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            for item in data.get("organic_results", []):
+                link = item.get("link", "")
+                title = item.get("title", "")
+                snippet = item.get("snippet", "")
+                if not link or not title:
+                    continue
+                jobs.append(
+                    JobPosting(
+                        title=title,
+                        company=_infer_company_from_url(link),
+                        url=link,
+                        source="serpapi_google",
+                        location="See JD",
+                        description=snippet,
+                        posted_at=item.get("date", ""),
+                    )
+                )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("SerpAPI query failed (%s): %s", query[:60], exc)
+
+    logger.info("SerpAPI collected %d candidate results", len(jobs))
+    return jobs
+
+
+def fetch_via_google_cse(config: dict[str, Any], timeout: int = 20) -> list[JobPosting]:
+    """Run configured Boolean queries via Google Custom Search JSON API (last 24 hours)."""
+    api_key = os.getenv("GOOGLE_CSE_KEY", "").strip()
+    cx = os.getenv("GOOGLE_CSE_CX", "").strip()
+    if not api_key or not cx:
+        return []
+
+    search_cfg = config.get("search", {})
+    groups: list[str] = search_cfg.get("boolean_groups", [])
+    site_clause = _build_site_clause(search_cfg.get("ats_sites", []))
+    jobs: list[JobPosting] = []
+
+    for group in groups:
+        query = f"{site_clause} {group}".strip()
+        try:
+            resp = requests.get(
+                "https://www.googleapis.com/customsearch/v1",
+                params={
+                    "key": api_key,
+                    "cx": cx,
+                    "q": query,
+                    "dateRestrict": "d1",
+                    "num": 10,
+                },
+                timeout=timeout,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            for item in data.get("items", []):
+                link = item.get("link", "")
+                title = item.get("title", "")
+                snippet = item.get("snippet", "")
+                if not link or not title:
+                    continue
+                jobs.append(
+                    JobPosting(
+                        title=title,
+                        company=_infer_company_from_url(link),
+                        url=link,
+                        source="google_cse",
+                        location="See JD",
+                        description=snippet,
+                    )
+                )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Google CSE query failed (%s): %s", query[:60], exc)
+
+    logger.info("Google CSE collected %d candidate results", len(jobs))
+    return jobs
+
+
+def collect_google_jobs(config: dict[str, Any]) -> list[JobPosting]:
+    """Collect from whichever Google search API keys are configured."""
+    results: list[JobPosting] = []
+    results.extend(fetch_via_serpapi(config))
+    if not results:
+        results.extend(fetch_via_google_cse(config))
+    return results
