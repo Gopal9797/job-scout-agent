@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 import logging
 from logging.handlers import RotatingFileHandler
@@ -69,6 +70,7 @@ def run_once(
         "errors": 0,
     }
 
+    prefilter_reasons: Counter[str] = Counter()
     gemini: GeminiClient | None = None
     if not dry_run:
         llm_cfg = config.get("llm", {})
@@ -97,6 +99,8 @@ def run_once(
             ok, reason = deterministic_prefilter(job, config)
             if not ok:
                 store.record_job(job, status="filtered_out", reason=reason)
+                logger.info("Prefilter rejected: %s @ %s — %s", job.title, job.company, reason)
+                prefilter_reasons[reason.split(":")[0].split("(")[0].strip()] += 1
                 continue
 
             stats["prefilter_passed"] += 1
@@ -155,6 +159,8 @@ def run_once(
     finally:
         store.close()
 
+    if prefilter_reasons:
+        logger.info("Prefilter rejections by reason: %s", dict(prefilter_reasons.most_common()))
     logger.info("Run summary: %s", stats)
     if heartbeat and not dry_run:
         send_discord_heartbeat(stats, source)

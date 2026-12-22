@@ -57,7 +57,7 @@ Every candidate role must pass **all 5 mandatory checks**:
 1. **QA-Focused:** SDET / QA Lead / Test Automation (rejects pure dev, DevOps, and SRE roles).
 2. **Experience Match:** ~6–11 years (targeted around **8+ years**).
 3. **Fully Remote:** 100% remote (rejects hybrid, onsite, and relocation-required roles).
-4. **India-Eligible / No Visa Restriction:** Rejects `US only`, `UK only`, `EU only`, and foreign work-authorization clauses.
+4. **India-Eligible / No Visa Restriction:** Rejects `US only`, `UK only`, `EU only`, and foreign work-authorization clauses. Region-locked locations (e.g. `Germany`, `Remote - USA`, `EMEA`) are dropped, while `Global`, `Worldwide`, `Anywhere` and `APAC/India` locations are kept for Gemini to judge.
 5. **IST Timezone Window:** Compatible with **5:00 AM – 11:00 PM IST** (rejects `EST`/`PST` core hours and night-shift mandates).
 
 ### 3. Fact-Checked Resume Tailoring (`DOCX` + `PDF`)
@@ -73,7 +73,18 @@ Every candidate role must pass **all 5 mandatory checks**:
 
 ### 4. Rich Discord Alerts
 - Posts an embed containing the **5-check pass summary**, **match score**, **source**, **matched/missing skills**, **caveats**, **quick cover note**, and **direct application link**.
-- Attaches both **`resume_tailored.pdf`** and **`resume_tailored.docx`**.
+- Attaches **`resume_tailored.pdf`**, **`resume_tailored.docx`**, and **`quick_apply_notes.md`**.
+- The embed title links to the job's application page; apply there manually with the attached resume.
+- The footer shows a short **Job ID**.
+- A **daily heartbeat** (09:00 IST run) posts a one-line summary even when nothing matches.
+
+### 5. Application Tracking
+- Mark a job after you act on it: **Actions → Run workflow**, set `mark_job_id` (Job ID from the Discord footer) and `mark_status` (`applied`, `skipped`, `interview`, `rejected`). Locally: `python main.py --mark <id> --status applied` (updates your local database only).
+- Each run uploads `output/` as an Actions artifact (kept 7 days). Note: on a public repo any GitHub user can download artifacts.
+
+### 6. Diagnostics
+- Gemini calls retry on transient errors (429/5xx) with backoff.
+- Logs list every `Rejected (score)` job from Gemini, every `Prefilter rejected` job with its reason, and a `Prefilter rejections by reason` summary. Find them in **Actions → run → Run Job Scout Agent**.
 
 ---
 
@@ -101,10 +112,11 @@ job-scout-agent/
 │   └── register_task.ps1      # Optional local Windows Task Scheduler setup
 ├── tests/
 │   ├── test_filters.py
+│   ├── test_notify.py
 │   ├── test_storage.py
 │   └── test_tailor.py
 ├── config.yaml                # Search queries, ATS sites, eligibility & schedule settings
-├── main.py                    # CLI entry point (--once, --dry-run, --source)
+├── main.py                    # CLI entry point (--once, --dry-run, --source, --heartbeat, --mark)
 ├── requirements.txt
 └── .env.example
 ```
@@ -118,10 +130,12 @@ Runs in the cloud even when your laptop is off.
 | Schedule | Cron (UTC) | Source | API Credits |
 |---|---|---|---|
 | Every 30 minutes | `*/30 * * * *` | `--source public` | **0 / day** |
-| Daily at 09:00 AM IST | `30 3 * * *` | `--source google` | **~4 / day** (~120/month) |
+| Daily at 09:00 AM IST | `30 3 * * *` | `--source google --heartbeat` | **4 SerpAPI searches / day** (~120/month; free plan allows 250/month) |
+
+"0 / day" means **0 SerpAPI searches**: the public feeds are free APIs. Manual `google`/`all` runs also use 4 searches each. A hard cap is set by `max_serpapi_queries_per_run` in `config.yaml`. Public repos get unlimited Actions minutes; a private repo's free 2,000 min/month may not cover a 30-minute schedule.
 
 **Setup:**
-1. Push this repository to GitHub (recommended: **Private** repository).
+1. Push this repository to GitHub (a **public** repo gives unlimited Actions minutes; scheduled workflows pause after 60 days of repo inactivity, so re-enable if needed).
 2. Go to **Settings → Secrets and variables → Actions → New repository secret** and add:
    - `GEMINI_API_KEY`
    - `DISCORD_WEBHOOK_URL`
@@ -179,4 +193,4 @@ Unregister-ScheduledTask -TaskName "JobScoutAgent-GoogleATS" -Confirm:$false
 ## Security & Privacy
 - `.env`, `data/jobs.db`, `output/`, `logs/`, and `.venv/` are excluded via `.gitignore`.
 - Never commit API keys or webhook URLs.
-- Keep the repository **Private** if `profile/master_profile.json` contains personal contact details.
+- This repo is **public**, so `profile/master_profile.json` (contact details and career history) is public. Secrets stay in GitHub Actions secrets. Switch to a private repo (and mind the Actions minutes limit) if you want it hidden.
